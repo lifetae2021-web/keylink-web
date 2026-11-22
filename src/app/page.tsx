@@ -217,7 +217,7 @@ export default function HomePage() {
           }}>
             {[
               { num: `${completedBase}기+`, label: '누적 진행' },
-              { num: '6:6~8:8', label: '소규모 진행' },
+              { num: '5:5~8:8', label: '소규모 진행' },
             ].map((s) => (
               <div key={s.label} style={{ textAlign: 'center' }}>
                 <p style={{ fontSize: '1.4rem', fontWeight: '800', color: '#FF6F61', whiteSpace: 'nowrap' }}>{s.num}</p>
