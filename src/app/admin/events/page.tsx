@@ -27,7 +27,6 @@ import {
   Phone,
   UserCheck,
   MessageSquare,
-  FileText,
   AlertCircle,
   CheckCircle2,
   Trophy,
@@ -3149,28 +3148,26 @@ ${chatLink}
                                 {realParticipants.filter(a => !a.isDarkTemplar && hasJobProof(a)).length}/{realParticipants.filter(a => !a.isDarkTemplar).length}
                               </span>
                             </div>
-                            <div className="flex items-center gap-2">
+                            <div className="flex flex-wrap items-center gap-2">
                               <button
                                 onClick={handleBulk2ndSMSClick}
-                                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#FFD700]/10 text-[#B8860B] border border-[#FFD700]/30 rounded-lg hover:bg-[#FFD700] hover:text-white transition-all text-[0.7rem] font-bold shadow-sm"
+                                className="flex items-center gap-1.5 px-3 py-1.5 bg-[#FFD700]/10 text-[#B8860B] border border-[#FFD700]/30 rounded-lg hover:bg-[#FFD700] hover:text-white transition-all text-[0.7rem] font-bold shadow-sm whitespace-nowrap"
                               >
-                                <MessageSquare size={12} />
                                 2차안내 단체문자
                               </button>
 
                               <button
                                 onClick={handleProofSMSClick}
-                                className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 text-rose-600 border border-rose-100 rounded-lg hover:bg-rose-500 hover:text-white transition-all text-[0.7rem] font-bold shadow-sm"
+                                className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 text-rose-600 border border-rose-100 rounded-lg hover:bg-rose-500 hover:text-white transition-all text-[0.7rem] font-bold shadow-sm whitespace-nowrap"
                                 title="참가 명단 중 재직증명을 안 낸 사람에게 한 번에 요청 문자"
                               >
-                                <FileText size={12} />
                                 재직증명 미제출 문자 ({realParticipants.filter(a => !a.isDarkTemplar && !hasJobProof(a)).length})
                               </button>
                               
                               <button
                                 onClick={handleCheckOverlap}
                                 disabled={checkingOverlap}
-                                className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 text-rose-600 border border-rose-100 rounded-lg hover:bg-rose-500 hover:text-white transition-all text-[0.7rem] font-bold shadow-sm disabled:opacity-50"
+                                className="flex items-center gap-1.5 px-3 py-1.5 bg-rose-50 text-rose-600 border border-rose-100 rounded-lg hover:bg-rose-500 hover:text-white transition-all text-[0.7rem] font-bold shadow-sm disabled:opacity-50 whitespace-nowrap"
                               >
                                 {checkingOverlap ? (
                                   <div className="w-3 h-3 border-2 border-rose-500/30 border-t-rose-500 rounded-full animate-spin" />
@@ -4877,24 +4874,25 @@ ${chatLink}
       {reviewModalOpen && (
         <div onClick={() => setReviewModalOpen(false)} className="fixed inset-0 z-[60] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm animate-in fade-in duration-200">
           <div onClick={e => e.stopPropagation()} className="bg-white rounded-2xl shadow-xl w-full max-w-3xl overflow-hidden animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between px-6 py-4 border-b border-slate-100">
-              <div className="flex items-center gap-3">
-                <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2">
+            <div className="flex items-center justify-between gap-2 px-4 sm:px-6 py-4 border-b border-slate-100">
+              <div className="flex items-center gap-2 sm:gap-3 min-w-0">
+                <h3 className="text-lg font-bold text-slate-800 flex items-center gap-2 whitespace-nowrap">
                   <MessageSquare size={18} className="text-orange-600" /> 참가자 후기 모음
                 </h3>
                 <button
                   onClick={() => setIsWritingReview(!isWritingReview)}
-                  className="flex items-center gap-1 px-2.5 py-1 bg-orange-50 hover:bg-orange-100 text-[#FF6F61] text-[0.72rem] font-bold rounded-lg border border-orange-100/60 transition-colors"
+                  className="flex items-center gap-1 px-2.5 py-1 bg-orange-50 hover:bg-orange-100 text-[#FF6F61] text-[0.72rem] font-bold rounded-lg border border-orange-100/60 transition-colors whitespace-nowrap"
                 >
-                  <Plus size={14} /> 후기 수동 추가
+                  후기 수동 추가
                 </button>
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-1 sm:gap-2 shrink-0">
                 <button
                   onClick={() => active && handleOpenReviews(active)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-lg transition-colors"
+                  disabled={reviewsLoading}
+                  className="flex items-center gap-1.5 px-3 py-1.5 bg-slate-100 hover:bg-slate-200 text-slate-600 text-xs font-bold rounded-lg transition-colors whitespace-nowrap disabled:opacity-50"
                 >
-                  <RefreshCw size={14} className={reviewsLoading ? "animate-spin" : ""} /> 새로고침
+                  {reviewsLoading ? '불러오는 중' : '새로고침'}
                 </button>
                 <button
                   onClick={() => setReviewModalOpen(false)}
