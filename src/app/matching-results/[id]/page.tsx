@@ -348,19 +348,28 @@ export default function MatchingResultDetailPage({ params }: { params: Promise<{
     }));
 
     // 직업·키는 서버가 섞어서 준 목록을 순서대로 채움 (2명 이하면 서버가 보내지 않아 '비공개')
+    // 호수가 없거나 겹치는 사람은 남의 칸을 덮지 않고 빈 칸에 넣는다 (예전엔 1호 칸을 덮어써 실제 1호가 가려졌다)
     let attrIdx = 0;
-    (side?.rows || []).forEach(r => {
-      const slotIdx = (r.slotNumber || 1) - 1;
-      if (slotIdx >= 0 && slotIdx < maxSlots) {
-        slots[slotIdx] = {
-          slotNumber: r.slotNumber || (slotIdx + 1),
-          isFilled: true,
-          birthYear: `${r.birthYear}`,
-          job: side?.attrs?.job[attrIdx] ?? '비공개',
-          height: side?.attrs?.height[attrIdx] ?? '비공개',
-        };
-        attrIdx++;
-      }
+    const fill = (slotIdx: number, r: { birthYear: string }) => {
+      slots[slotIdx] = {
+        slotNumber: slotIdx + 1,
+        isFilled: true,
+        birthYear: `${r.birthYear}`,
+        job: side?.attrs?.job[attrIdx] ?? '비공개',
+        height: side?.attrs?.height[attrIdx] ?? '비공개',
+      };
+      attrIdx++;
+    };
+    const rows = side?.rows || [];
+    const leftovers: typeof rows = [];
+    rows.forEach(r => {
+      const slotIdx = (r.slotNumber ?? 0) - 1;
+      if (slotIdx >= 0 && slotIdx < maxSlots && !slots[slotIdx].isFilled) fill(slotIdx, r);
+      else leftovers.push(r);
+    });
+    leftovers.forEach(r => {
+      const empty = slots.findIndex(s => !s.isFilled);
+      if (empty >= 0) fill(empty, r);
     });
 
     const filledSlots = slots.filter(s => s.isFilled);

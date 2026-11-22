@@ -18,14 +18,14 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     if (!requester) return NextResponse.json({ error: '로그인이 필요합니다.' }, { status: 401 });
 
     const { id } = await params;
-    const sessionStatus = (await adminDb.doc(`sessions/${id}`).get()).data()?.status;
-    if (sessionStatus !== 'completed') {
-      const [isParticipant, isAdmin] = await Promise.all([isConfirmedParticipant(id, requester.uid), isAdminUser(requester.uid)]);
-      if (!isParticipant && !isAdmin) {
-        return NextResponse.json({ error: '참가 확정자만 볼 수 있는 라인업입니다.' }, { status: 403 });
-      }
+    const [sessionSnap, isAdmin] = await Promise.all([adminDb.doc(`sessions/${id}`).get(), isAdminUser(requester.uid)]);
+    if (sessionSnap.data()?.status !== 'completed' && !isAdmin && !(await isConfirmedParticipant(id, requester.uid))) {
+      return NextResponse.json({ error: '참가 확정자만 볼 수 있는 라인업입니다.' }, { status: 403 });
     }
-    const participants = (await loadConfirmedParticipants(id)).filter(p => !isTestParticipant(p.appId, p.app));
+    // 더미·닼템은 회원에게 숨긴다. 관리자에게만 '호수가 붙은 더미'를 보여 준다 (시연·점검용).
+    // 닼템과 호수 없는 더미는 관리자에게도 빼야 한다 — 화면이 호수 없는 사람을 1호 칸에 넣어 실제 1호를 덮는다.
+    const participants = (await loadConfirmedParticipants(id)).filter(p =>
+      !isTestParticipant(p.appId, p.app) || (isAdmin && !p.app.isDarkTemplar && !!p.app.slotNumber));
 
     const build = (gender: Gender) => {
       const list = participants.filter(p => p.app.gender === gender);
