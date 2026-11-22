@@ -13,7 +13,7 @@ import {
   Settings, LogOut, Bell, Menu, X,
   ExternalLink, ChevronDown,
   FileText, Loader2, Timer, ChevronsLeft, ChevronsRight, MessageSquare,
-  UserPlus, ClipboardList, Clock, Zap, Lock, Crown, FileSpreadsheet, Coins, Activity, HelpCircle, Palette, Music
+  UserPlus, ClipboardList, Clock, Zap, Lock, Crown, FileSpreadsheet, Coins, Activity, HelpCircle, Palette, Music, Megaphone
 } from 'lucide-react';
 import Link from 'next/link';
 import { format } from 'date-fns';
@@ -28,6 +28,7 @@ const PAGE_TITLE: Record<string, string> = {
   '/admin/timer':         '소개팅 진행',
   '/admin/revenue':       '매출 통계',
   '/admin/cms':           '콘텐츠 편집',
+  '/admin/content':       '홍보 콘텐츠',
   '/admin/settings':      '시스템 설정',
   '/admin/sms-templates': 'SMS 템플릿',
   '/admin/plaza-stats':   '키링 월드 현황',
@@ -110,6 +111,7 @@ export default function AdminLayout({ children }: { children: React.ReactNode })
       { label: '배경음악', icon: Music, path: '/admin/plaza-bgm' },
     ] },
     { label: '콘텐츠 편집',   icon: FileText,        path: '/admin/cms' },
+    { label: '홍보 콘텐츠',   icon: Megaphone,       path: '/admin/content' },
     { label: '시스템 설정',   icon: Settings,        path: '/admin/settings',       superOnly: true },
     { label: '엑셀 정리기',   icon: FileSpreadsheet, path: '/admin/excel-cleaner' },
   ];
