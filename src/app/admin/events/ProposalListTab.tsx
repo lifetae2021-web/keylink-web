@@ -39,14 +39,20 @@ const toFull = (v: string) => {
 };
 const fmtPhone = (p: string) => p.replace(/^(\d{3})(\d{3,4})(\d{4})$/, '$1-$2-$3');
 
+// 탭을 오갈 때마다 다시 기다리지 않게, 받은 명단을 기수별로 1분간 기억해 둔다
+const CACHE_MS = 60 * 1000;
+const cache = new Map<string, { at: number; data: Result }>();
+
 export default function ProposalListTab({
   sessionId,
   onSendSms,
   buildMessage,
+  onOpenProfile,
 }: {
   sessionId: string;
   onSendSms: (targets: ProposalCandidate[], info: { gender: Gender; oppositeYears: number[] }) => void;
   buildMessage: (info: { gender: Gender; oppositeYears: number[] }) => string;
+  onOpenProfile: (c: ProposalCandidate) => void;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [data, setData] = useState<Result | null>(null);
@@ -55,7 +61,7 @@ export default function ProposalListTab({
   const [gender, setGender] = useState<Gender>('female');
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
-  const [attendedOnly, setAttendedOnly] = useState(false);
+  const [attend, setAttend] = useState<'all' | 'attended' | 'never'>('all');
   const [checked, setChecked] = useState<Set<string>>(new Set());
 
   const applyRange = (r: Range | null) => {
@@ -65,23 +71,32 @@ export default function ProposalListTab({
 
   useEffect(() => {
     let alive = true;
-    setLoading(true);
+    const show = (r: Result) => {
+      // 자리가 더 많이 남은 쪽을 먼저 보여 준다
+      const left = (s: Side) => (s.max ?? 0) - s.count;
+      const g: Gender = left(r.current.male) > left(r.current.female) ? 'male' : 'female';
+      setData(r);
+      setGender(g);
+      applyRange(r.recommended[g]);
+    };
     setError('');
-    setData(null);
     setChecked(new Set());
+    const hit = cache.get(sessionId);
+    if (hit && Date.now() - hit.at < CACHE_MS) {
+      show(hit.data);
+      setLoading(false);
+      return;
+    }
+    setLoading(true);
+    setData(null);
     (async () => {
       try {
         const res = await adminFetch(`/api/admin/sessions/${sessionId}/proposal-candidates`);
         const json = await res.json();
         if (!res.ok) throw new Error(json.error || '명단을 불러오지 못했어요.');
+        cache.set(sessionId, { at: Date.now(), data: json as Result });
         if (!alive) return;
-        const r = json as Result;
-        // 자리가 더 많이 남은 쪽을 먼저 보여 준다
-        const left = (s: Side) => (s.max ?? 0) - s.count;
-        const g: Gender = left(r.current.male) > left(r.current.female) ? 'male' : 'female';
-        setData(r);
-        setGender(g);
-        applyRange(r.recommended[g]);
+        show(json as Result);
       } catch (e) {
         if (alive) setError(e instanceof Error ? e.message : '명단을 불러오지 못했어요.');
       } finally {
@@ -102,9 +117,9 @@ export default function ProposalListTab({
       && c.year != null
       && (lo == null || c.year >= lo)
       && (hi == null || c.year <= hi)
-      && (!attendedOnly || c.attendCount > 0),
+      && (attend === 'all' || (attend === 'attended' ? c.attendCount > 0 : c.attendCount === 0)),
     );
-  }, [data, gender, from, to, attendedOnly]);
+  }, [data, gender, from, to, attend]);
 
   const picked = list.filter(c => checked.has(c.appId));
   const allChecked = list.length > 0 && picked.length === list.length;
@@ -230,10 +245,21 @@ export default function ProposalListTab({
             </div>
           </div>
         )}
-        <label className="flex items-center gap-2 pt-0.5 text-sm font-bold text-slate-700 cursor-pointer">
-          <input type="checkbox" checked={attendedOnly} onChange={e => setAttendedOnly(e.target.checked)} className="w-4 h-4 rounded border-slate-300" />
-          참가한 적 있는 사람만 보기
-        </label>
+        <div className="flex items-start gap-2">
+          <span className={`${rowLabel} pt-2.5`}>참가 여부</span>
+          <div className="flex flex-wrap gap-1.5">
+            {([['all', '전체'], ['attended', '참가한 적 있음'], ['never', '한 번도 참여 안 함']] as const).map(([key, label]) => (
+              <button
+                key={key}
+                onClick={() => { setAttend(key); setChecked(new Set()); }}
+                aria-pressed={attend === key}
+                className={`h-10 px-3.5 rounded-xl text-sm font-bold border whitespace-nowrap transition-colors ${attend === key ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'}`}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+        </div>
       </div>
 
       <div className="space-y-2.5">
@@ -262,7 +288,7 @@ export default function ProposalListTab({
               <input type="checkbox" checked={allChecked}
                 onChange={() => setChecked(allChecked ? new Set() : new Set(list.map(c => c.appId)))} className="w-4 h-4 rounded border-slate-300" />
               전체 선택
-              <span className="ml-auto font-medium text-slate-400 whitespace-nowrap">이름을 누르면 문자 보내기</span>
+              <span className="ml-auto font-medium text-slate-400 whitespace-nowrap">이름 → 프로필 · 줄 → 문자</span>
             </label>
             <ul className="divide-y divide-slate-100">
               {list.map(c => {
@@ -271,9 +297,15 @@ export default function ProposalListTab({
                   <li key={c.appId} className={checked.has(c.appId) ? 'bg-orange-50/60' : ''}>
                     <div className="flex items-center gap-3 px-4 py-3">
                       <input type="checkbox" aria-label={`${c.name} 선택`} checked={checked.has(c.appId)} onChange={() => toggle(c.appId)} className="w-4 h-4 shrink-0 rounded border-slate-300" />
-                      <button onClick={() => openPerson(c.appId)} aria-expanded={open} className="flex-1 min-w-0 text-left">
+                      {/* 이름은 프로필, 줄의 나머지는 문자 보내기 영역을 연다 */}
+                      <div onClick={() => openPerson(c.appId)} className="flex-1 min-w-0 text-left cursor-pointer">
                         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-                          <span className="text-[0.95rem] font-extrabold text-slate-900 whitespace-nowrap">{c.name || '이름 없음'}</span>
+                          <button
+                            onClick={e => { e.stopPropagation(); onOpenProfile(c); }}
+                            className="text-[0.95rem] font-extrabold text-slate-900 whitespace-nowrap underline decoration-slate-300 underline-offset-4 hover:text-[#FF6F61]"
+                          >
+                            {c.name || '이름 없음'}
+                          </button>
                           <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap">
                             {yy(c.year!)}년생{c.yearEstimated && ' 추정'}
                           </span>
@@ -289,6 +321,10 @@ export default function ProposalListTab({
                           <span className="text-slate-300">·</span>
                           <span>최근 신청 {c.lastEpisode != null ? `${c.lastEpisode}기` : '-'}</span>
                         </div>
+                      </div>
+                      <button onClick={() => openPerson(c.appId)} aria-expanded={open}
+                        className={`shrink-0 h-8 px-3 rounded-lg border text-xs font-bold whitespace-nowrap ${open ? 'bg-slate-100 border-slate-200 text-slate-500' : 'bg-white border-[#FF6F61]/40 text-[#FF6F61] hover:bg-orange-50'}`}>
+                        {open ? '닫기' : '문자'}
                       </button>
                     </div>
                     {open && (

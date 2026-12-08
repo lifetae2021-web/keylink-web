@@ -60,9 +60,12 @@ export async function GET(req: Request, { params }: { params: Promise<{ sessionI
 
   const [sessionSnap, sessionsSnap, appsSnap, usersSnap] = await Promise.all([
     adminDb.doc(`sessions/${sessionId}`).get(),
-    adminDb.collection('sessions').get(),
-    adminDb.collection('applications').get(),
-    adminDb.collection('users').get(),
+    // 신청서·회원 문서는 사진 주소·자기소개 등으로 크다(전체 약 2MB). 계산에 쓰는 항목만 읽어 응답 시간을 줄인다.
+    adminDb.collection('sessions').select('eventDate', 'isTest', 'episodeNumber', 'region').get(),
+    adminDb.collection('applications')
+      .select('userId', 'sessionId', 'gender', 'status', 'phone', 'birthDate', 'age', 'appliedAt', 'name', 'isDarkTemplar', 'isDummy')
+      .get(),
+    adminDb.collection('users').select('isDummy', 'phone', 'birthDate', 'name').get(),
   ]);
   if (!sessionSnap.exists) return NextResponse.json({ error: '기수를 찾을 수 없습니다.' }, { status: 404 });
   const session = sessionSnap.data() || {};

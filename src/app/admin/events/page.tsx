@@ -980,6 +980,22 @@ ${chatLink}`;
     setSmsModalOpen(true);
   };
 
+  // 제안 명단의 이름을 누르면 회원 프로필 창을 연다 (이 기수 신청자가 아니라 userMap 에 없으므로 회원 문서를 직접 읽는다)
+  const handleProposalProfileOpen = async (c: { userId: string; name: string; phone: string; gender: string }) => {
+    let user: Record<string, unknown> = { id: c.userId, name: c.name, phone: c.phone, gender: c.gender };
+    try {
+      if (c.userId) {
+        const { doc, getDoc } = await import('firebase/firestore');
+        const snap = await getDoc(doc(db, 'users', c.userId));
+        if (snap.exists()) user = { id: snap.id, ...snap.data() };
+      }
+    } catch (e) {
+      console.error('Error loading proposal candidate profile:', e);
+    }
+    setSelectedUser(user);
+    setIsProfileModalOpen(true);
+  };
+
   // 참가 명단 중 재직증명을 안 낸 사람에게 한 번에 요청 문자
   const handleProofSMSClick = () => {
     const targets = participants
@@ -3758,7 +3774,7 @@ ${chatLink}
 
                   {/* 제안 명단 탭: 과거 신청자 중 이 기수에 제안해 볼 사람 */}
                   {activeTab === "propose" && (
-                    <ProposalListTab sessionId={active.id} onSendSms={handleProposalSMSClick} buildMessage={buildProposalMessage} />
+                    <ProposalListTab sessionId={active.id} onSendSms={handleProposalSMSClick} buildMessage={buildProposalMessage} onOpenProfile={handleProposalProfileOpen} />
                   )}
 
                   {/* 대기자 탭 */}
