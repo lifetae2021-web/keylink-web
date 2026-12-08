@@ -73,6 +73,7 @@ const SMSPreviewModal = dynamic(() => import("@/components/admin/SMSPreviewModal
 const UserProfileModal = dynamic(() => import("@/app/admin/users/UserProfileModal"), { ssr: false });
 const MatchingDrawer = dynamic(() => import("@/components/admin/MatchingDrawer"), { ssr: false });
 const InstagramFeedModal = dynamic(() => import("./InstagramFeedModal"), { ssr: false });
+const ProposalListTab = dynamic(() => import("./ProposalListTab"), { ssr: false });
 
 const card = "bg-white border border-slate-200 rounded-xl shadow-sm";
 
@@ -182,7 +183,7 @@ export default function EventsPage() {
   const [isLoading, setIsLoading] = useState(true);
   const [isMatching, setIsMatching] = useState(false);
   const [activeTab, setActiveTab] = useState<
-    "participants" | "waitlist" | "stats"
+    "participants" | "waitlist" | "propose" | "stats"
   >("participants");
   const [applicants, setApplicants] = useState<Application[]>([]); // v7.2.0
   const [applicantsLoading, setApplicantsLoading] = useState(false); // v7.2.0
@@ -229,7 +230,7 @@ export default function EventsPage() {
   const [smsTargets, setSmsTargets] = useState<{ phone: string; name: string; gender: string; slotNumber?: number; userId: string; appId?: string }[]>([]);
   const [smsDefaultMsg, setSmsDefaultMsg] = useState('');
   const [smsRecipientLabel, setSmsRecipientLabel] = useState('');
-  const [smsKind, setSmsKind] = useState<'second' | 'proof'>('second'); // 재직증명 요청 문자는 2차안내 발송 기록(secondSmsSentAt)을 남기지 않는다
+  const [smsKind, setSmsKind] = useState<'second' | 'proof' | 'propose'>('second'); // 재직증명 요청 문자는 2차안내 발송 기록(secondSmsSentAt)을 남기지 않는다
 
   // 중복만남 확인 관련 상태
   const [overlapModalOpen, setOverlapModalOpen] = useState(false);
@@ -949,6 +950,33 @@ ${chatLink}`;
     }
 
     setSmsDefaultMsg(defaultMsg);
+    setSmsModalOpen(true);
+  };
+
+  // 제안 명단에서 고른 사람에게 참여 제안 문자 (이 기수 신청자가 아니므로 발송 기록은 남기지 않는다)
+  const buildProposalMessage = (info: { gender: 'male' | 'female'; oppositeYears: number[] }) => {
+    if (!active) return '';
+    const when = active.eventDate ? format(toJsDate(active.eventDate), "M/d (E) HH:mm", { locale: ko }) : '';
+    const place = String(active.venue || '').includes('서면') ? '서면' : (active.region === 'busan' ? '부산' : '창원');
+    const ys = info.oppositeYears;
+    const yy = (y: number) => String(y % 100).padStart(2, '0');
+    const range = ys.length ? `${yy(Math.min(...ys))}~${yy(Math.max(...ys))}년생 ` : '';
+    const opposite = info.gender === 'female' ? '남성분들' : '여성분들';
+    return `안녕하세요 키링크입니다 :)
+다름이 아니라 ${when} ${place}에서 ${range}괜찮은 ${opposite}이 지원해주셨는데 혹시 참여 가능하실까요? 지금 참여하시면 참가비 1만원 할인해드리고 추후 재참여시 사용가능한 1만원 할인쿠폰도 보내드립니다 !
+참여 가능여부 알려주시면 감사하겠습니다 :)`;
+  };
+
+  const handleProposalSMSClick = (
+    targets: { appId: string; userId: string; name: string; gender: string; phone: string }[],
+    info: { gender: 'male' | 'female'; oppositeYears: number[] },
+  ) => {
+    if (!active || targets.length === 0) return;
+    setSmsTargets(targets.map(t => ({ phone: t.phone, name: t.name || '회원', gender: t.gender, userId: t.userId, appId: t.appId })));
+    setSmsSingleTarget(null);
+    setSmsKind('propose');
+    setSmsRecipientLabel(targets.length === 1 ? `${targets[0].name || '회원'}님` : `제안 ${targets.length}명`);
+    setSmsDefaultMsg(buildProposalMessage(info));
     setSmsModalOpen(true);
   };
 
@@ -3074,6 +3102,7 @@ ${chatLink}
                         label: `대기자 ${realWaitlisted.length}명`,
                         icon: Clock,
                       },
+                      { key: "propose", label: "제안 명단", icon: Phone },
                       { key: "stats", label: "매칭 통계", icon: Zap },
                     ] as const
                   ).map((tab) => (
@@ -3725,6 +3754,11 @@ ${chatLink}
                         </div>
                       )}
                     </div>
+                  )}
+
+                  {/* 제안 명단 탭: 과거 신청자 중 이 기수에 제안해 볼 사람 */}
+                  {activeTab === "propose" && (
+                    <ProposalListTab sessionId={active.id} onSendSms={handleProposalSMSClick} buildMessage={buildProposalMessage} />
                   )}
 
                   {/* 대기자 탭 */}
