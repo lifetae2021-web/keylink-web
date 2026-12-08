@@ -962,8 +962,13 @@ ${chatLink}`;
     const yy = (y: number) => String(y % 100).padStart(2, '0');
     const range = ys.length ? `${yy(Math.min(...ys))}~${yy(Math.max(...ys))}년생 ` : '';
     const opposite = info.gender === 'female' ? '남성분들' : '여성분들';
+    // 행사일이 12월 1일~25일인 기수에만 크리스마스 구절을 넣는다 (그 뒤 기수에는 저절로 빠진다)
+    const eventDay = active.eventDate ? toJsDate(active.eventDate) : null;
+    const xmas = eventDay && eventDay.getMonth() === 11 && eventDay.getDate() <= 25
+      ? ', 크리스마스 전에 좋은 인연 만나보시면 어떨까 해서 연락드렸어요.'
+      : '';
     return `안녕하세요 키링크입니다 :)
-다름이 아니라 ${when} ${place}에서 ${range}괜찮은 ${opposite}이 지원해주셨는데 혹시 참여 가능하실까요? 지금 참여하시면 참가비 1만원 할인해드리고 추후 재참여시 사용가능한 1만원 할인쿠폰도 보내드립니다 !
+다름이 아니라 ${when} ${place}에서 ${range}괜찮은 ${opposite}이 지원해주셨는데${xmas} 혹시 참여 가능하실까요? 지금 참여하시면 참가비 1만원 할인해드리고 추후 재참여시 사용가능한 1만원 할인쿠폰도 보내드립니다 !
 참여 가능여부 알려주시면 감사하겠습니다 :)`;
   };
 
