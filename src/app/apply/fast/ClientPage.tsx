@@ -2794,7 +2794,7 @@ function FastApplyContent({ initialSessions }: { initialSessions?: any[] }) {
               <div style={{ marginBottom: '20px' }}>
                 <p style={{ fontWeight: '800', color: '#111', marginBottom: '8px', fontSize: '0.9rem' }}>[기본 정보]</p>
                 <ul style={{ paddingLeft: '16px', margin: 0, display: 'flex', flexDirection: 'column', gap: '4px' }}>
-                  <li><strong>인원:</strong> 6:6 ~ 8:8 (노쇼가 없는 한 성비는 1:1 원칙)</li>
+                  <li><strong>인원:</strong> 5:5 ~ 8:8 (노쇼가 없는 한 성비는 1:1 원칙)</li>
                   <li><strong>장소:</strong> 부산 서면 인근 프라이빗 파티룸 (정확한 장소 별도 공지)</li>
                   <li><strong>날짜:</strong> 매주 금, 토, 일, 공휴일</li>
                   <li><strong>시간:</strong> 약 2시간 소요</li>
