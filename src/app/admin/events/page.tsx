@@ -960,7 +960,8 @@ ${chatLink}`;
     const place = String(active.venue || '').includes('서면') ? '서면' : (active.region === 'busan' ? '부산' : '창원');
     const ys = info.oppositeYears;
     const yy = (y: number) => String(y % 100).padStart(2, '0');
-    const range = ys.length ? `${yy(Math.min(...ys))}~${yy(Math.max(...ys))}년생 ` : '';
+    // 나이대는 여성에게 보낼 때만 적는다(지원한 남성들의 출생연도). 남성에게 보낼 때는 여성 나이대를 적지 않는다.
+    const range = info.gender === 'female' && ys.length ? `${yy(Math.min(...ys))}~${yy(Math.max(...ys))}년생 ` : '';
     const opposite = info.gender === 'female' ? '남성분들' : '여성분들';
     // 행사일이 12월 1일~25일인 기수에만 크리스마스 구절을 넣는다 (그 뒤 기수에는 저절로 빠진다)
     const eventDay = active.eventDate ? toJsDate(active.eventDate) : null;
