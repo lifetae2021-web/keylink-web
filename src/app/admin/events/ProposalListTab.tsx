@@ -14,6 +14,7 @@ export interface ProposalCandidate {
   phone: string;
   year: number | null;
   yearEstimated: boolean;
+  height: number | null;
   applyCount: number;
   attendCount: number;
   lastEpisode: number | null;
@@ -22,7 +23,7 @@ export interface ProposalCandidate {
   upcoming: number[];
 }
 
-interface Side { count: number; max: number | null; years: number[] }
+interface Side { count: number; confirmed: number; selected: number; applied: number; max: number | null; years: number[] }
 interface Range { from: number; to: number; basis: 'opposite' | 'target' }
 interface Result {
   current: { male: Side; female: Side };
@@ -62,6 +63,7 @@ export default function ProposalListTab({
   const [from, setFrom] = useState('');
   const [to, setTo] = useState('');
   const [attend, setAttend] = useState<'all' | 'attended' | 'never'>('all');
+  const [minHeight, setMinHeight] = useState('');
   const [checked, setChecked] = useState<Set<string>>(new Set());
 
   const applyRange = (r: Range | null) => {
@@ -112,14 +114,17 @@ export default function ProposalListTab({
     const t = toFull(to);
     const lo = f != null && t != null ? Math.min(f, t) : f;
     const hi = f != null && t != null ? Math.max(f, t) : t;
+    // 키 조건은 남성에게 제안할 때만 쓴다. 조건을 걸면 키를 적지 않은 사람은 빠진다.
+    const minH = gender === 'male' ? parseInt(minHeight, 10) || 0 : 0;
     return data.candidates.filter(c =>
       c.gender === gender
       && c.year != null
       && (lo == null || c.year >= lo)
       && (hi == null || c.year <= hi)
+      && (!minH || (c.height != null && c.height >= minH))
       && (attend === 'all' || (attend === 'attended' ? c.attendCount > 0 : c.attendCount === 0)),
     );
-  }, [data, gender, from, to, attend]);
+  }, [data, gender, from, to, attend, minHeight]);
 
   const picked = list.filter(c => checked.has(c.appId));
   const allChecked = list.length > 0 && picked.length === list.length;
@@ -140,7 +145,7 @@ export default function ProposalListTab({
     const targets = picked.length ? picked : list;
     if (!targets.length) return;
     try {
-      await navigator.clipboard.writeText(targets.map(c => `${c.name}\t${yy(c.year!)}년생\t${fmtPhone(c.phone)}`).join('\n'));
+      await navigator.clipboard.writeText(targets.map(c => `${c.name}\t${yy(c.year!)}년생\t${c.height ? `${c.height}cm\t` : ''}${fmtPhone(c.phone)}`).join('\n'));
       toast.success(`${targets.length}명 복사했어요`);
     } catch {
       toast.error('복사하지 못했어요');
@@ -180,6 +185,9 @@ export default function ProposalListTab({
         <span className="text-sm font-extrabold">{label}</span>
         <span className="text-sm font-black">{s.count}{s.max != null ? `/${s.max}` : ''}명</span>
       </div>
+      <p className="mt-1 text-xs font-bold opacity-80 whitespace-nowrap">
+        확정 {s.confirmed} · 선발 {s.selected} · 신청만 {s.applied}
+      </p>
       {s.years.length ? (
         <div className="mt-2 flex flex-wrap gap-1.5">
           {yearChips(s.years).map(([y, n]) => (
@@ -245,6 +253,28 @@ export default function ProposalListTab({
             </div>
           </div>
         )}
+        {gender === 'male' && (
+          <div className="flex items-start gap-2">
+            <span className={`${rowLabel} pt-2.5`}>키</span>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {([['', '전체'], ['170', '170 이상'], ['175', '175 이상'], ['180', '180 이상']] as const).map(([key, label]) => (
+                <button
+                  key={label}
+                  onClick={() => { setMinHeight(key); setChecked(new Set()); }}
+                  aria-pressed={minHeight === key}
+                  className={`h-10 px-3.5 rounded-xl text-sm font-bold border whitespace-nowrap transition-colors ${minHeight === key ? 'bg-slate-800 text-white border-slate-800' : 'bg-white text-slate-500 border-slate-200 hover:bg-slate-100'}`}
+                >
+                  {label}
+                </button>
+              ))}
+              <span className="flex items-center gap-1.5 whitespace-nowrap">
+                <input value={minHeight} onChange={e => { setMinHeight(e.target.value.replace(/\D/g, '').slice(0, 3)); setChecked(new Set()); }}
+                  inputMode="numeric" placeholder="직접" aria-label="최소 키(cm)" className={yearInput} />
+                <span className="text-sm font-bold text-slate-600">cm 이상</span>
+              </span>
+            </div>
+          </div>
+        )}
         <div className="flex items-start gap-2">
           <span className={`${rowLabel} pt-2.5`}>참가 여부</span>
           <div className="flex flex-wrap gap-1.5">
@@ -281,7 +311,7 @@ export default function ProposalListTab({
         </div>
 
         {list.length === 0 ? (
-          <div className="py-12 text-center text-sm font-bold text-slate-400 rounded-2xl border border-dashed border-slate-200">이 조건에 맞는 사람이 없어요. 출생연도를 넓혀 보세요.</div>
+          <div className="py-12 text-center text-sm font-bold text-slate-400 rounded-2xl border border-dashed border-slate-200">이 조건에 맞는 사람이 없어요. 출생연도나 키 조건을 넓혀 보세요.</div>
         ) : (
           <div className="rounded-2xl border border-slate-200 overflow-hidden">
             <label className="flex items-center gap-3 px-4 py-2.5 bg-slate-50 border-b border-slate-200 text-xs font-bold text-slate-500 cursor-pointer">
@@ -309,6 +339,11 @@ export default function ProposalListTab({
                           <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-xs font-bold text-slate-700 whitespace-nowrap">
                             {yy(c.year!)}년생{c.yearEstimated && ' 추정'}
                           </span>
+                          {c.gender === 'male' && (
+                            <span className="px-1.5 py-0.5 rounded-md bg-blue-50 text-xs font-bold text-blue-700 whitespace-nowrap">
+                              {c.height ? `${c.height}cm` : '키 미입력'}
+                            </span>
+                          )}
                           {c.attendCount > 0
                             ? <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-xs font-bold text-emerald-700 whitespace-nowrap">참가 {c.attendCount}회</span>
                             : <span className="px-1.5 py-0.5 rounded-md bg-slate-50 text-xs font-bold text-slate-400 whitespace-nowrap">신청만</span>}

@@ -42,6 +42,12 @@ function birthYear(app: FirebaseFirestore.DocumentData, user: FirebaseFirestore.
   return { year: null, estimated: false };
 }
 
+/** 키(cm). '178', '178cm', 178.5 모두 받는다. 사람 키로 볼 수 없는 값은 버린다. */
+const heightCm = (v: unknown): number | null => {
+  const n = parseFloat(String(v ?? '').replace(/[^\d.]/g, ''));
+  return n >= 130 && n <= 220 ? Math.round(n) : null;
+};
+
 const median = (arr: number[]) => {
   const a = [...arr].sort((x, y) => x - y);
   return a.length % 2 ? a[(a.length - 1) / 2] : Math.round((a[a.length / 2 - 1] + a[a.length / 2]) / 2);
@@ -63,9 +69,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ sessionI
     // 신청서·회원 문서는 사진 주소·자기소개 등으로 크다(전체 약 2MB). 계산에 쓰는 항목만 읽어 응답 시간을 줄인다.
     adminDb.collection('sessions').select('eventDate', 'isTest', 'episodeNumber', 'region').get(),
     adminDb.collection('applications')
-      .select('userId', 'sessionId', 'gender', 'status', 'phone', 'birthDate', 'age', 'appliedAt', 'name', 'isDarkTemplar', 'isDummy')
+      .select('userId', 'sessionId', 'gender', 'status', 'phone', 'birthDate', 'age', 'appliedAt', 'name', 'isDarkTemplar', 'isDummy', 'height')
       .get(),
-    adminDb.collection('users').select('isDummy', 'phone', 'birthDate', 'name').get(),
+    adminDb.collection('users').select('isDummy', 'phone', 'birthDate', 'name', 'height').get(),
   ]);
   if (!sessionSnap.exists) return NextResponse.json({ error: '기수를 찾을 수 없습니다.' }, { status: 404 });
   const session = sessionSnap.data() || {};
@@ -76,7 +82,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ sessionI
 
   interface Person {
     key: string; appId: string; userId: string; name: string; gender: Gender; phone: string;
-    year: number | null; yearEstimated: boolean;
+    year: number | null; yearEstimated: boolean; height: number | null;
     applyCount: number; attendCount: number;
     lastEpisode: number | null; lastRegion: string; lastAt: number;
     inThisSession: boolean; upcoming: number[];
@@ -84,6 +90,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ sessionI
   const people = new Map<string, Person>();
   const current: Record<Gender, number[]> = { male: [], female: [] };
   const currentCount: Record<Gender, number> = { male: 0, female: 0 };
+  // 신청만 한 사람과 선발·확정된 사람을 나눠 센다 (자리를 채웠다고 볼 수 있는 건 확정)
+  const currentByStatus: Record<Gender, { confirmed: number; selected: number; applied: number }> = {
+    male: { confirmed: 0, selected: 0, applied: 0 },
+    female: { confirmed: 0, selected: 0, applied: 0 },
+  };
 
   for (const d of appsSnap.docs) {
     const app = d.data();
@@ -102,6 +113,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ sessionI
 
     if (app.sessionId === sessionId && active) {
       currentCount[gender]++;
+      currentByStatus[gender][app.status as 'confirmed' | 'selected' | 'applied']++;
       if (by.year) current[gender].push(by.year);
     }
 
@@ -109,7 +121,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ sessionI
     if (!p) {
       p = {
         key, appId: d.id, userId: app.userId || '', name: app.name || user.name || '', gender, phone,
-        year: by.year, yearEstimated: by.estimated,
+        year: by.year, yearEstimated: by.estimated, height: heightCm(user.height),
         applyCount: 0, attendCount: 0, lastEpisode: null, lastRegion: '', lastAt: 0,
         inThisSession: false, upcoming: [],
       };
@@ -122,12 +134,15 @@ export async function GET(req: Request, { params }: { params: Promise<{ sessionI
     p.applyCount++;
     if (ATTENDED.has(app.status) && eventAt && eventAt < now) p.attendCount++;
     if (app.sessionId !== sessionId && active && eventAt > now && s.episodeNumber) p.upcoming.push(s.episodeNumber);
+    if (p.height == null) p.height = heightCm(app.height);
     if (eventAt >= p.lastAt) {
       p.lastAt = eventAt;
       p.lastEpisode = s.episodeNumber ?? null;
       p.lastRegion = s.region || '';
       p.appId = d.id;
       p.name = app.name || p.name;
+      // 키는 가장 최근 신청서에 적힌 값을 쓴다
+      p.height = heightCm(app.height) ?? p.height;
       if (app.userId) p.userId = app.userId;
     }
   }
@@ -149,7 +164,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ sessionI
     .sort((a, b) => b.lastAt - a.lastAt)
     .map(p => ({
       appId: p.appId, userId: p.userId, name: p.name, gender: p.gender, phone: p.phone,
-      year: p.year, yearEstimated: p.yearEstimated,
+      year: p.year, yearEstimated: p.yearEstimated, height: p.height,
       applyCount: p.applyCount, attendCount: p.attendCount,
       lastEpisode: p.lastEpisode, lastRegion: p.lastRegion, lastAt: p.lastAt || null,
       upcoming: Array.from(new Set(p.upcoming)).sort((a, b) => a - b),
@@ -157,8 +172,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ sessionI
 
   return NextResponse.json({
     current: {
-      male: { count: currentCount.male, max: session.maxMale ?? null, years: current.male.sort((a, b) => a - b) },
-      female: { count: currentCount.female, max: session.maxFemale ?? null, years: current.female.sort((a, b) => a - b) },
+      male: { count: currentCount.male, ...currentByStatus.male, max: session.maxMale ?? null, years: current.male.sort((a, b) => a - b) },
+      female: { count: currentCount.female, ...currentByStatus.female, max: session.maxFemale ?? null, years: current.female.sort((a, b) => a - b) },
     },
     recommended: { male: recommend('male'), female: recommend('female') },
     candidates,
