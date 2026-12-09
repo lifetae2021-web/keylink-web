@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from 'react';
 import toast from 'react-hot-toast';
 import { adminFetch } from '@/lib/adminFetch';
+import { db } from '@/lib/firebase';
+import { deleteField, doc, onSnapshot, setDoc } from 'firebase/firestore';
 
 type Gender = 'male' | 'female';
 
@@ -51,7 +53,7 @@ export default function ProposalListTab({
   onOpenProfile,
 }: {
   sessionId: string;
-  onSendSms: (targets: ProposalCandidate[], info: { gender: Gender; oppositeYears: number[] }) => void;
+  onSendSms: (targets: ProposalCandidate[], info: { gender: Gender; oppositeYears: number[] }, message?: string) => void;
   buildMessage: (info: { gender: Gender; oppositeYears: number[] }) => string;
   onOpenProfile: (c: ProposalCandidate) => void;
 }) {
@@ -65,6 +67,21 @@ export default function ProposalListTab({
   const [attend, setAttend] = useState<'all' | 'attended' | 'never'>('all');
   const [minHeight, setMinHeight] = useState('');
   const [checked, setChecked] = useState<Set<string>>(new Set());
+  // 기수·성별마다 고쳐서 저장해 둔 제안 문구. 관리자만 읽을 수 있는 settings 문서에 두어 PC와 휴대폰에서 같이 쓴다.
+  const [saved, setSaved] = useState<Partial<Record<Gender, string>>>({});
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState('');
+  const [saving, setSaving] = useState(false);
+
+  useEffect(() => {
+    setSaved({});
+    setEditing(false);
+    return onSnapshot(
+      doc(db, 'settings', 'proposalMessages'),
+      snap => setSaved((snap.data()?.[sessionId] as Partial<Record<Gender, string>>) || {}),
+      () => setSaved({}),
+    );
+  }, [sessionId]);
 
   const applyRange = (r: Range | null) => {
     setFrom(r ? yy(r.from) : '');
@@ -159,9 +176,28 @@ export default function ProposalListTab({
   const opposite = gender === 'female' ? data.current.male : data.current.female;
   const info = { gender, oppositeYears: opposite.years };
 
+  // 저장해 둔 문구가 있으면 그것을, 없으면 자동으로 만든 기본 문구를 쓴다
+  const defaultMessage = buildMessage(info);
+  const message = saved[gender]?.trim() ? saved[gender]! : defaultMessage;
+  const edited = message !== defaultMessage;
+
+  const saveMessage = async (text: string | null) => {
+    setSaving(true);
+    try {
+      const value = text && text.trim() && text.trim() !== defaultMessage.trim() ? text.trim() : deleteField();
+      await setDoc(doc(db, 'settings', 'proposalMessages'), { [sessionId]: { [gender]: value } }, { merge: true });
+      setEditing(false);
+      toast.success(text ? '문구를 저장했어요' : '기본 문구로 되돌렸어요');
+    } catch {
+      toast.error('문구를 저장하지 못했어요');
+    } finally {
+      setSaving(false);
+    }
+  };
+
   const copyMessage = async () => {
     try {
-      await navigator.clipboard.writeText(buildMessage(info));
+      await navigator.clipboard.writeText(message);
       toast.success('제안 문구를 복사했어요');
     } catch {
       toast.error('문구를 복사하지 못했어요');
@@ -292,6 +328,46 @@ export default function ProposalListTab({
         </div>
       </div>
 
+      <div className="rounded-2xl border border-slate-200 bg-white px-4 py-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <p className="text-sm font-extrabold text-slate-900 whitespace-nowrap">
+            {gender === 'female' ? '여성' : '남성'}에게 보낼 문구
+            {edited && <span className="ml-1.5 px-1.5 py-0.5 rounded-md bg-amber-50 text-xs font-bold text-amber-700">수정됨</span>}
+          </p>
+          {!editing && (
+            <button onClick={() => { setDraft(message); setEditing(true); }}
+              className="h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-100 whitespace-nowrap">
+              문구 수정
+            </button>
+          )}
+        </div>
+        {editing ? (
+          <div className="mt-2.5">
+            <textarea value={draft} onChange={e => setDraft(e.target.value)} rows={9} aria-label="제안 문구"
+              className="w-full rounded-xl border border-slate-200 bg-slate-50 p-3 text-[0.9rem] text-slate-800 leading-relaxed" />
+            <p className="mt-1 text-xs text-slate-400">이 기수의 {gender === 'female' ? '여성' : '남성'} 문구로 저장돼요. 다른 기수와 {gender === 'female' ? '남성' : '여성'} 문구는 그대로예요.</p>
+            <div className="mt-2.5 flex flex-wrap gap-2">
+              <button onClick={() => saveMessage(draft)} disabled={saving || !draft.trim()}
+                className="h-9 px-4 rounded-xl bg-[#FF6F61] text-white text-xs font-bold hover:opacity-90 disabled:opacity-40 whitespace-nowrap">
+                {saving ? '저장 중…' : '저장'}
+              </button>
+              <button onClick={() => setEditing(false)} disabled={saving}
+                className="h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-100 whitespace-nowrap">
+                취소
+              </button>
+              {edited && (
+                <button onClick={() => saveMessage(null)} disabled={saving}
+                  className="h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-500 hover:bg-slate-100 whitespace-nowrap">
+                  기본 문구로 되돌리기
+                </button>
+              )}
+            </div>
+          </div>
+        ) : (
+          <p className="mt-2 text-[0.85rem] text-slate-700 whitespace-pre-line leading-relaxed">{message}</p>
+        )}
+      </div>
+
       <div className="space-y-2.5">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <p className="text-base font-extrabold text-slate-900 whitespace-nowrap">
@@ -303,7 +379,7 @@ export default function ProposalListTab({
               className="h-9 px-3 rounded-xl border border-slate-200 bg-white text-xs font-bold text-slate-700 hover:bg-slate-100 disabled:opacity-40 whitespace-nowrap">
               {picked.length ? `선택 ${picked.length}명 복사` : '명단 복사'}
             </button>
-            <button onClick={() => onSendSms(picked, info)} disabled={!picked.length}
+            <button onClick={() => onSendSms(picked, info, message)} disabled={!picked.length}
               className="h-9 px-3 rounded-xl bg-[#FF6F61] text-white text-xs font-bold hover:opacity-90 disabled:bg-slate-200 disabled:text-slate-400 whitespace-nowrap">
               {picked.length ? `${picked.length}명에게 문자` : '선택 후 문자'}
             </button>
@@ -364,10 +440,10 @@ export default function ProposalListTab({
                     </div>
                     {open && (
                       <div className="mx-4 mb-3 rounded-xl border border-orange-100 bg-orange-50/50 p-3">
-                        <p className="text-[0.8rem] text-slate-700 whitespace-pre-line leading-relaxed">{buildMessage(info)}</p>
+                        <p className="text-[0.8rem] text-slate-700 whitespace-pre-line leading-relaxed">{message}</p>
                         <div className="mt-2.5 flex flex-wrap gap-2">
                           {/* 사이트 발송(솔라피)이 아니라 기기의 메시지 앱을 연다. '?&body=' 는 아이폰·안드로이드 둘 다 받는 형식 */}
-                          <a href={`sms:${c.phone}?&body=${encodeURIComponent(buildMessage(info))}`}
+                          <a href={`sms:${c.phone}?&body=${encodeURIComponent(message)}`}
                             className="h-9 px-4 inline-flex items-center rounded-xl bg-[#FF6F61] text-white text-xs font-bold hover:opacity-90 whitespace-nowrap">
                             문자 보내기
                           </a>

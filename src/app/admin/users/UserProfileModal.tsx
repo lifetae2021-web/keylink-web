@@ -985,6 +985,16 @@ export default function UserProfileModal({ user: initialUser, isOpen, onClose, o
                                       ❤️ {summariesMap[app.sessionId].voteCountMap?.[user.uid || user.id] || 0}표
                                     </span>
                                   )}
+                                  {/* 지인과 동반 참석으로 신청한 기수에는 신청서에 적힌 동반 참여자를 같이 보여 준다 */}
+                                  {(app.groupPartnerName || app.femaleOption === 'group') && (
+                                    <span className="px-1.5 py-0.5 rounded-md bg-violet-100 text-violet-700 text-[0.6rem] font-black shrink-0 whitespace-nowrap">
+                                      동반 {app.groupPartnerName || '이름 미입력'}{(() => {
+                                        // 출생연도는 '94', '1994', '92년생'처럼 제각각 적혀 있어 끝 두 자리만 쓴다
+                                        const yr = String(app.groupPartnerBirthYear ?? '').replace(/\D/g, '').slice(-2);
+                                        return app.groupPartnerName && yr.length === 2 ? ` (${yr}년생)` : '';
+                                      })()}
+                                    </span>
+                                  )}
                                   {app.status !== 'confirmed' && app.status !== 'selected' && (
                                     <span className="px-1.5 py-0.5 rounded-md bg-slate-100 text-slate-500 text-[0.6rem] font-black shrink-0 border border-slate-200">
                                       선발취소

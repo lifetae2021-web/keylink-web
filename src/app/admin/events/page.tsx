@@ -968,9 +968,10 @@ ${chatLink}`;
     const xmas = eventDay && eventDay.getMonth() === 11 && eventDay.getDate() <= 25
       ? ', 크리스마스 전에 좋은 인연 만나보시면 어떨까 해서 연락드렸어요.'
       : '';
-    // 혜택은 성별마다 다르다: 여성은 남은 1자리를 15,000원에 + 재참여 쿠폰, 남성은 1만원 할인만
+    // 혜택은 성별마다 다르다: 여성은 택시비 2만원 지원(참가비 15,000원) + 재참여 쿠폰, 남성은 1만원 할인만.
+    // 기수마다 바꿔 보내고 싶으면 제안 명단 탭의 '문구 수정'으로 고친다.
     const benefit = info.gender === 'female'
-      ? '지금 여성 1자리 남아서 참가비 15,000원에 해드리고 추후 재참여시 사용가능한 1만원 할인쿠폰도 보내드립니다 !'
+      ? '지금 참여하시면 2만원 택시비 지원으로 참가비 15,000원만 내시면 되시고 추후 재참여시 사용가능한 1만원 할인쿠폰도 보내드려요 !'
       : '지금 참여하시면 참가비 1만원 할인해드립니다 !';
     return `안녕하세요 키링크입니다 :)
 다름이 아니라 ${when} ${place}에서 ${range}괜찮은 ${opposite}이 지원해주셨는데${xmas} 혹시 참여 가능하실까요?
@@ -982,13 +983,15 @@ ${benefit}
   const handleProposalSMSClick = (
     targets: { appId: string; userId: string; name: string; gender: string; phone: string }[],
     info: { gender: 'male' | 'female'; oppositeYears: number[] },
+    message?: string,
   ) => {
     if (!active || targets.length === 0) return;
     setSmsTargets(targets.map(t => ({ phone: t.phone, name: t.name || '회원', gender: t.gender, userId: t.userId, appId: t.appId })));
     setSmsSingleTarget(null);
     setSmsKind('propose');
     setSmsRecipientLabel(targets.length === 1 ? `${targets[0].name || '회원'}님` : `제안 ${targets.length}명`);
-    setSmsDefaultMsg(buildProposalMessage(info));
+    // 제안 명단 탭에서 문구를 고쳐 저장해 뒀으면 그 문구로 연다
+    setSmsDefaultMsg(message || buildProposalMessage(info));
     setSmsModalOpen(true);
   };
 
