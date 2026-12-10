@@ -20,7 +20,7 @@ export interface ProposalCandidate {
   applyCount: number;
   attendCount: number;
   noShowCount: number;
-  partners: string[];
+  partners: { name: string; userId: string; phone: string }[];
   lastEpisode: number | null;
   lastRegion: string;
   lastAt: number | null;
@@ -57,7 +57,7 @@ export default function ProposalListTab({
   sessionId: string;
   onSendSms: (targets: ProposalCandidate[], info: { gender: Gender; oppositeYears: number[] }, message?: string) => void;
   buildMessage: (info: { gender: Gender; oppositeYears: number[] }) => string;
-  onOpenProfile: (c: ProposalCandidate) => void;
+  onOpenProfile: (c: { userId: string; name: string; phone: string; gender: string }) => void;
 }) {
   const [openId, setOpenId] = useState<string | null>(null);
   const [data, setData] = useState<Result | null>(null);
@@ -428,9 +428,16 @@ export default function ProposalListTab({
                           {c.noShowCount > 0 && (
                             <span className="px-1.5 py-0.5 rounded-md bg-rose-50 text-xs font-bold text-rose-600 whitespace-nowrap">노쇼 {c.noShowCount}회</span>
                           )}
-                          {c.partners.length > 0 && (
-                            <span className="px-1.5 py-0.5 rounded-md bg-violet-50 text-xs font-bold text-violet-700 whitespace-nowrap">동반 {c.partners.join('·')}</span>
-                          )}
+                          {/* 동반 참여자: 같은 기수 신청서에서 찾은 사람은 이름을 누르면 프로필이 열린다 */}
+                          {c.partners.map(pt => pt.userId ? (
+                            <button key={pt.name}
+                              onClick={e => { e.stopPropagation(); onOpenProfile({ userId: pt.userId, name: pt.name, phone: pt.phone, gender: c.gender }); }}
+                              className="px-1.5 py-0.5 rounded-md bg-violet-50 text-xs font-bold text-violet-700 whitespace-nowrap hover:bg-violet-100">
+                              동반 <span className="underline decoration-violet-300 underline-offset-2">{pt.name}</span>
+                            </button>
+                          ) : (
+                            <span key={pt.name} className="px-1.5 py-0.5 rounded-md bg-violet-50 text-xs font-bold text-violet-700 whitespace-nowrap">동반 {pt.name}</span>
+                          ))}
                           {c.upcoming.length > 0 && (
                             <span className="px-1.5 py-0.5 rounded-md bg-amber-50 text-xs font-bold text-amber-700 whitespace-nowrap">{c.upcoming.join('·')}기 신청 중</span>
                           )}

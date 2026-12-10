@@ -85,11 +85,21 @@ export async function GET(req: Request, { params }: { params: Promise<{ sessionI
   interface Person {
     key: string; appId: string; userId: string; name: string; gender: Gender; phone: string;
     year: number | null; yearEstimated: boolean; height: number | null;
-    applyCount: number; attendCount: number; noShowCount: number; partners: string[];
+    applyCount: number; attendCount: number; noShowCount: number; partners: { name: string; userId: string; phone: string }[];
     lastEpisode: number | null; lastRegion: string; lastAt: number;
     inThisSession: boolean; upcoming: number[];
   }
   const people = new Map<string, Person>();
+
+  // 동반 참여자는 신청서에 이름만 적혀 있다. 같은 기수에 같은 이름으로 신청한 사람을 찾아 프로필을 열 수 있게 이어 준다.
+  const nameKey = (v: unknown) => String(v ?? '').replace(/\s/g, '');
+  const bySessionName = new Map<string, { userId: string; phone: string }>();
+  for (const d of appsSnap.docs) {
+    const a = d.data();
+    if (!a.name || !a.userId) continue;
+    const k = `${a.sessionId}|${nameKey(a.name)}`;
+    if (!bySessionName.has(k)) bySessionName.set(k, { userId: a.userId, phone: digits(a.phone) });
+  }
   const current: Record<Gender, number[]> = { male: [], female: [] };
   const currentCount: Record<Gender, number> = { male: 0, female: 0 };
   // 신청만 한 사람과 선발·확정된 사람을 나눠 센다 (자리를 채웠다고 볼 수 있는 건 확정)
@@ -140,7 +150,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ sessionI
     }
     // 지인과 동반 참석으로 신청하며 적은 동반 참여자 이름
     const partner = String(app.groupPartnerName || '').trim();
-    if (partner && !p.partners.includes(partner)) p.partners.push(partner);
+    if (partner && !p.partners.some(x => x.name === partner)) {
+      const hit = bySessionName.get(`${app.sessionId}|${nameKey(partner)}`);
+      p.partners.push({ name: partner, userId: hit?.userId || '', phone: hit?.phone || '' });
+    }
     if (app.sessionId !== sessionId && active && eventAt > now && s.episodeNumber) p.upcoming.push(s.episodeNumber);
     if (p.height == null) p.height = heightCm(app.height);
     if (eventAt >= p.lastAt) {
