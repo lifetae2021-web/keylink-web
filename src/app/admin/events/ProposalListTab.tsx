@@ -443,7 +443,8 @@ export default function ProposalListTab({
                           )}
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-x-2 text-[0.8rem] text-slate-500 whitespace-nowrap">
-                          <span className="tabular-nums font-bold text-slate-700">{fmtPhone(c.phone)}</span>
+                          {/* 번호는 눌러도 문자 영역이 열리거나 문구가 복사되지 않는다 (번호만 골라 복사할 수 있게) */}
+                          <span onClick={e => e.stopPropagation()} className="tabular-nums font-bold text-slate-700 cursor-text select-all">{fmtPhone(c.phone)}</span>
                           <span className="text-slate-300">·</span>
                           <span>최근 신청 {c.lastEpisode != null ? `${c.lastEpisode}기` : '-'}</span>
                         </div>
