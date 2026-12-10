@@ -12,7 +12,9 @@ import { isTestParticipant } from '@/lib/sessionParticipants';
 type Gender = 'male' | 'female';
 
 const ACTIVE = new Set(['applied', 'selected', 'confirmed']);
-const ATTENDED = new Set(['selected', 'confirmed']);
+// 참가로 세는 것은 '확정(입금)'된 신청서뿐이다. 선발만 되고 확정하지 않은 사람은 오지 않은 사람이다.
+// 확정됐어도 출석 기록이 노쇼·불참이면 참가가 아니다. (출석 기록이 비어 있는 옛 기수의 확정자는 참가로 본다)
+const ABSENT = new Set(['no-show', 'excused']);
 
 const digits = (v: unknown) => String(v ?? '').replace(/\D/g, '');
 
@@ -69,7 +71,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ sessionI
     // 신청서·회원 문서는 사진 주소·자기소개 등으로 크다(전체 약 2MB). 계산에 쓰는 항목만 읽어 응답 시간을 줄인다.
     adminDb.collection('sessions').select('eventDate', 'isTest', 'episodeNumber', 'region').get(),
     adminDb.collection('applications')
-      .select('userId', 'sessionId', 'gender', 'status', 'phone', 'birthDate', 'age', 'appliedAt', 'name', 'isDarkTemplar', 'isDummy', 'height')
+      .select('userId', 'sessionId', 'gender', 'status', 'phone', 'birthDate', 'age', 'appliedAt', 'name', 'isDarkTemplar', 'isDummy', 'height', 'attendanceStatus', 'groupPartnerName')
       .get(),
     adminDb.collection('users').select('isDummy', 'phone', 'birthDate', 'name', 'height').get(),
   ]);
@@ -83,7 +85,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ sessionI
   interface Person {
     key: string; appId: string; userId: string; name: string; gender: Gender; phone: string;
     year: number | null; yearEstimated: boolean; height: number | null;
-    applyCount: number; attendCount: number;
+    applyCount: number; attendCount: number; noShowCount: number; partners: string[];
     lastEpisode: number | null; lastRegion: string; lastAt: number;
     inThisSession: boolean; upcoming: number[];
   }
@@ -122,7 +124,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ sessionI
       p = {
         key, appId: d.id, userId: app.userId || '', name: app.name || user.name || '', gender, phone,
         year: by.year, yearEstimated: by.estimated, height: heightCm(user.height),
-        applyCount: 0, attendCount: 0, lastEpisode: null, lastRegion: '', lastAt: 0,
+        applyCount: 0, attendCount: 0, noShowCount: 0, partners: [], lastEpisode: null, lastRegion: '', lastAt: 0,
         inThisSession: false, upcoming: [],
       };
       people.set(key, p);
@@ -132,7 +134,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ sessionI
     if (app.sessionId === sessionId && active) p.inThisSession = true;
     if (app.status === 'cancelled') continue;
     p.applyCount++;
-    if (ATTENDED.has(app.status) && eventAt && eventAt < now) p.attendCount++;
+    if (app.status === 'confirmed' && eventAt && eventAt < now) {
+      if (app.attendanceStatus === 'no-show') p.noShowCount++;
+      if (!ABSENT.has(app.attendanceStatus)) p.attendCount++;
+    }
+    // 지인과 동반 참석으로 신청하며 적은 동반 참여자 이름
+    const partner = String(app.groupPartnerName || '').trim();
+    if (partner && !p.partners.includes(partner)) p.partners.push(partner);
     if (app.sessionId !== sessionId && active && eventAt > now && s.episodeNumber) p.upcoming.push(s.episodeNumber);
     if (p.height == null) p.height = heightCm(app.height);
     if (eventAt >= p.lastAt) {
@@ -165,7 +173,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ sessionI
     .map(p => ({
       appId: p.appId, userId: p.userId, name: p.name, gender: p.gender, phone: p.phone,
       year: p.year, yearEstimated: p.yearEstimated, height: p.height,
-      applyCount: p.applyCount, attendCount: p.attendCount,
+      applyCount: p.applyCount, attendCount: p.attendCount, noShowCount: p.noShowCount, partners: p.partners,
       lastEpisode: p.lastEpisode, lastRegion: p.lastRegion, lastAt: p.lastAt || null,
       upcoming: Array.from(new Set(p.upcoming)).sort((a, b) => a - b),
     }));

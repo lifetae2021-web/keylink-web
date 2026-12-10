@@ -19,6 +19,8 @@ export interface ProposalCandidate {
   height: number | null;
   applyCount: number;
   attendCount: number;
+  noShowCount: number;
+  partners: string[];
   lastEpisode: number | null;
   lastRegion: string;
   lastAt: number | null;
@@ -423,6 +425,12 @@ export default function ProposalListTab({
                           {c.attendCount > 0
                             ? <span className="px-1.5 py-0.5 rounded-md bg-emerald-50 text-xs font-bold text-emerald-700 whitespace-nowrap">참가 {c.attendCount}회</span>
                             : <span className="px-1.5 py-0.5 rounded-md bg-slate-50 text-xs font-bold text-slate-400 whitespace-nowrap">신청만</span>}
+                          {c.noShowCount > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-md bg-rose-50 text-xs font-bold text-rose-600 whitespace-nowrap">노쇼 {c.noShowCount}회</span>
+                          )}
+                          {c.partners.length > 0 && (
+                            <span className="px-1.5 py-0.5 rounded-md bg-violet-50 text-xs font-bold text-violet-700 whitespace-nowrap">동반 {c.partners.join('·')}</span>
+                          )}
                           {c.upcoming.length > 0 && (
                             <span className="px-1.5 py-0.5 rounded-md bg-amber-50 text-xs font-bold text-amber-700 whitespace-nowrap">{c.upcoming.join('·')}기 신청 중</span>
                           )}
