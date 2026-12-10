@@ -10,7 +10,6 @@ import {
 import { POLICIES } from '@/lib/constants/policies';
 import { getReviews, ReviewItem } from '@/lib/firestore/cms';
 import { EventsSection } from '@/components/EventsSection';
-import { PlazaBanner } from '@/components/PlazaBanner';
 import { Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { db } from '@/lib/firebase';
@@ -228,8 +227,7 @@ export default function HomePage() {
         </div>
       </section>
 
-      {/* ── 온라인 소개팅(3D 광장) 진입 ── */}
-      <PlazaBanner />
+      {/* 키링 월드 진입 배너(components/PlazaBanner)는 2026-12-10 성과가 없어 홈에서 내림. 다시 보이려면 여기에 <PlazaBanner /> */}
 
       {/* ── CALENDAR ONLY (no event cards) ── */}
       <div id="apply" style={{ scrollMarginTop: '100px' }}>

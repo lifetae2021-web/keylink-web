@@ -50,7 +50,7 @@ export function EventsSection({ standalone = false, calendarOnly = false }: { st
   // v13.x: 관리자 여부는 AuthContext가 이미 구독 중인 users/{uid} 문서에서 바로 가져온다 (중복 조회 제거)
   const { user, isAdmin } = useAuth();
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
-  const [selectedRegion, setSelectedRegion] = useState<'busan' | 'changwon'>('busan');
+  const [selectedRegion] = useState<'busan' | 'changwon'>('busan');
   const [allSessions, setAllSessions] = useState<Session[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [userApps, setUserApps] = useState<Record<string, Application>>({});
@@ -165,27 +165,7 @@ export function EventsSection({ standalone = false, calendarOnly = false }: { st
         <p style={{ color: 'var(--color-text-secondary)', fontSize: '1rem', marginBottom: '20px' }}>
           {selectedRegion === 'busan' ? '부산' : '창원'} 로테이션 소개팅 일정을 확인하고 신청하세요
         </p>
-
-        {/* Region Filter */}
-        <div style={{ display: 'inline-flex', background: 'rgba(0,0,0,0.03)', padding: '6px', borderRadius: '14px', gap: '4px', marginBottom: '12px' }}>
-          {[
-            { id: 'busan', label: '📍 부산점' },
-            { id: 'changwon', label: '📍 창원점' }
-          ].map((r) => (
-            <button
-              key={r.id}
-              onClick={() => setSelectedRegion(r.id as 'busan' | 'changwon')}
-              style={{
-                padding: '10px 24px', borderRadius: '10px', fontSize: '0.9rem', fontWeight: '800', border: 'none', cursor: 'pointer', transition: 'all 0.2s',
-                background: selectedRegion === r.id ? '#FFF' : 'transparent',
-                color: selectedRegion === r.id ? '#FF6F61' : 'var(--color-text-muted)',
-                boxShadow: selectedRegion === r.id ? '0 4px 12px rgba(0,0,0,0.05)' : 'none'
-              }}
-            >
-              {r.label}
-            </button>
-          ))}
-        </div>
+        {/* 지역 선택(부산점·창원점)은 2026-12-10 창원점을 내리면서 뺌. 다시 열려면 selectedRegion 을 바꾸는 버튼을 여기에 */}
       </section>
 
       {/* Calendar View */}
