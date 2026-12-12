@@ -2114,7 +2114,11 @@ ${chatLink}
 
   const getDrinkCode = (drinkData: string | string[] | undefined) => {
     if (!drinkData) return null;
-    const drinks = Array.isArray(drinkData) ? drinkData : [drinkData];
+    // 신청서에는 '얼그레이, 따뜻한 음료'처럼 쉼표로 이어 붙인 글자로 저장된 경우가 있어 쉼표로 나눠서 본다
+    const drinks = (Array.isArray(drinkData) ? drinkData : [drinkData])
+      .flatMap(d => String(d).split(','))
+      .map(d => d.trim())
+      .filter(Boolean);
     if (drinks.length === 0) return null;
 
     const isHot = drinks.includes('따뜻한 음료');
