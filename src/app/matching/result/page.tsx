@@ -239,9 +239,6 @@ export default function ResultListPage() {
                           </span>
                         )}
                       </div>
-                      <span style={{ fontSize: '0.9rem', fontWeight: '900', color: '#FF6F61', background: 'rgba(255,111,97,0.1)', padding: '6px 14px', borderRadius: '10px' }}>
-                        {result.episodeNumber === 135 ? '전문직 1기' : `${result.episodeNumber}기`}
-                      </span>
                     </div>
 
                     <h3 style={{ fontSize: '1.6rem', fontWeight: '900', marginBottom: '20px', lineHeight: 1.2, color: '#111' }}>

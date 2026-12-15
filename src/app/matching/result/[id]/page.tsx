@@ -94,7 +94,7 @@ export default function ResultDetailPage({ params }: { params: Promise<{ id: str
               <Sparkles size={16} /> EPISODE MATCHING REPORT
             </div>
             <h1 style={{ fontSize: '3rem', fontWeight: '900', marginBottom: '20px', letterSpacing: '-0.03em', lineHeight: 1.2, color: '#111' }}>
-              <span className="kl-gradient-text">{session.title ? session.title.replace(' 로테이션 소개팅', '') : `${session.episodeNumber}기`}</span> {session.title ? '로테이션 소개팅' : `${session.region === 'busan' ? '부산' : '창원'} 로테이션 소개팅`}<br/>
+              <span className="kl-gradient-text">{(session.title || `${session.region === 'busan' ? '부산' : '창원'} 로테이션 소개팅`).replace(/\s*\d+기/, '')}</span><br/>
               성공적으로 마무리되었습니다!
             </h1>
             <p style={{ color: '#666', fontSize: '1.2rem', fontWeight: '500' }}>
@@ -163,7 +163,7 @@ export default function ResultDetailPage({ params }: { params: Promise<{ id: str
                   <Sparkles size={20} color="#FF6F61" /> 당일 현장 스케치
                 </h4>
                 <p style={{ color: '#666', fontSize: '1.05rem', lineHeight: 1.8, fontWeight: '500' }}>
-                  "{session.title} 기수분들의 열띤 대화와 웃음소리로 가득했던 현장이었습니다. 매 미팅마다 기대를 뛰어넘는 높은 집중도와 설레는 분위기가 이어졌습니다."
+                  "참가자분들의 열띤 대화와 웃음소리로 가득했던 현장이었습니다. 매 미팅마다 기대를 뛰어넘는 높은 집중도와 설레는 분위기가 이어졌습니다."
                 </p>
               </div>
             </div>

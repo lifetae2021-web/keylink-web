@@ -6,7 +6,7 @@ import { collection, getDocs, getDoc, query, where, setDoc, updateDoc, Timestamp
 import { getAllVotesBySession } from '@/lib/firestore/votes';
 import { Session, Vote, Application, MatchingAlgorithmResult } from '@/lib/types';
 import {
-  X, Play, CheckCircle2, AlertCircle, Heart, UserX, Trophy, Gift,
+  X, Play, CheckCircle2, AlertCircle, Heart, UserX, Gift,
   RefreshCw, Users, ClipboardList, ChevronDown, ChevronUp, MessageSquare, EyeOff
 } from 'lucide-react';
 import toast from 'react-hot-toast';
@@ -304,7 +304,7 @@ export default function MatchingDrawer({ session, onClose }: Props) {
         <div className="flex items-center justify-between px-6 py-4 bg-white border-b border-slate-200 shrink-0">
           <div>
             <h2 className="text-lg font-black text-slate-900 flex items-center gap-2">
-              <Trophy size={18} className="text-pink-500" /> 매칭 엔진
+              매칭 엔진
             </h2>
             <p className="text-xs text-slate-400 mt-0.5">
               {session.title} · 상태: <span className="font-bold text-[#FF6F61]">{sessionStatus}</span>
