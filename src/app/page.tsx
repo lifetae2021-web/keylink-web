@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 
 import {
   Heart, MapPin, ArrowRight, Star,
-  CheckCircle, Sparkles, ChevronLeft, ChevronRight,
+  CheckCircle, ChevronLeft, ChevronRight,
   ShieldCheck, WalletCards
 } from 'lucide-react';
 import { POLICIES } from '@/lib/constants/policies';
@@ -188,7 +188,6 @@ export default function HomePage() {
             background: 'rgba(255,111,97,0.12)', border: '1px solid rgba(255,111,97,0.25)',
             marginBottom: '32px',
           }}>
-            <Sparkles size={14} color="var(--color-accent)" />
             <span style={{ fontSize: '0.8rem', fontWeight: '600', color: 'var(--color-accent)', letterSpacing: '0.08em' }}>
               2025년 론칭 · {completedBase}기 돌파
             </span>
